@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BugShelf</title>
+<style>
+  :root { color-scheme: light dark; --bg:#eef3f1; --card:#fff; --ink:#142b27; --line:#b9ccc6; --high:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1d1a; --card:#172b27; --ink:#e4efeb; --line:#35524b; --high:#ff9b90; } }
+  body { margin:0; padding:2rem 1rem 6rem; background:var(--bg); color:var(--ink); font:16px/1.5 Verdana, sans-serif; }
+  main { max-width:44rem; margin:auto; }
+  h1 { font:700 2.5rem/1.1 Georgia, serif; margin:0 0 .5rem; }
+  ul { list-style:none; padding:0; }
+  li { background:var(--card); border:1px solid var(--line); border-left-width:6px; padding:.75rem 1rem; margin:.5rem 0; }
+  li.High { border-left-color:var(--high); }
+</style>
+</head>
+<body>
+<main>
+  <h1>BugShelf</h1>
+  <p>Sample bug reports. Open the chat and ask about them.</p>
+  <ul id="list"></ul>
+</main>
+
+<aiconnect-chat variant="popup"
+  title="Ask BugShelf"
+  system="You help a tester review bug reports. Always search the reports before answering. Use only what the search returns, and say so if nothing matches."
+  suggestions='["Which bugs are high severity?", "Write test cases for the login bug"]'></aiconnect-chat>
+
+<script>
+  // Made-up sample data. Replace with your own, but never with private company data.
+  const BUGS = [
+    { id: 'BUG-1', area: 'Login', severity: 'High', title: 'Account is not locked after repeated wrong passwords' },
+    { id: 'BUG-2', area: 'Checkout', severity: 'High', title: 'Double-clicking Pay creates two orders' },
+    { id: 'BUG-3', area: 'Search', severity: 'Low', title: 'Trailing space returns no results' },
+    { id: 'BUG-4', area: 'Profile', severity: 'Medium', title: 'Date of birth accepts a future date' }
+  ];
+
+  for (const bug of BUGS) {
+    const li = document.createElement('li');
+    li.className = bug.severity;
+    li.textContent = `${bug.id} (${bug.area}, ${bug.severity}): ${bug.title}`;
+    document.getElementById('list').append(li);
+  }
+
+  document.querySelector('aiconnect-chat').tools = {
+    async listTools() {
+      return [{
+        name: 'search_bugs',
+        description: 'Find bug reports by words in the id, area, severity or title. An empty query returns all.',
+        inputSchema: {
+          type: 'object',
+          properties: { query: { type: 'string', description: 'One word, such as login or high' } },
+          required: ['query']
+        }
+      }];
+    },
+    async callTool(name, args) {
+      if (name !== 'search_bugs') throw new Error(`Unknown tool ${name}`);
+      const query = String(args.query ?? '').trim().toLowerCase();
+      return JSON.stringify(BUGS.filter(b => Object.values(b).join(' ').toLowerCase().includes(query)));
+    }
+  };
+</script>
+
+<!-- Replace YOUR_SITE_KEY with your tpk_ key. -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1/dist/aiconnect-elements.js"
+  data-site-key="YOUR_SITE_KEY" defer></script>
+</body>
+</html>
